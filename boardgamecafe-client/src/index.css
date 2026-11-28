@@ -339,6 +339,7 @@ input, select, textarea, button { font-family: inherit; font-size: inherit; }
   background: linear-gradient(90deg, rgba(14, 17, 22, 0.25) 0%, rgba(14, 17, 22, 0.8) 70%);
 }
 .gp-banner > :not(.photo-bg) { z-index: 1; }
+.gp-lead { font-weight: 500; color: var(--text); margin-bottom: 0.75rem; }
 .photo-credit { margin-top: 0.6rem; font-size: 0.75rem; color: var(--faint); }
 .photo-credit a { color: var(--muted); }
 

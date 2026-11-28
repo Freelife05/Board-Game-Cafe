@@ -29,7 +29,7 @@ export default function GamesPage() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   function defaultForm() {
-    return { title: '', genre: '', minPlayers: 2, maxPlayers: 4, difficultyLevel: 'Medium', playTimeMinutes: 60, condition: 'Good', pricePerHour: 3, isAvailable: true, imageUrl: '', description: '' };
+    return { title: '', genre: '', minPlayers: 2, maxPlayers: 4, difficultyLevel: 'Medium', playTimeMinutes: 60, condition: 'Good', pricePerHour: 3, isAvailable: true, imageUrl: '', description: '', fullDescription: '' };
   }
 
   const fetchGames = async (override?: { title: string; page: number }) => {
@@ -59,7 +59,7 @@ export default function GamesPage() {
   };
 
   const openCreate = () => { setEditing(null); setForm(defaultForm()); setShowForm(true); };
-  const openEdit = (g: BoardGame) => { setEditing(g); setForm({ ...g, imageUrl: g.imageUrl || '', description: g.description || '' }); setShowForm(true); };
+  const openEdit = (g: BoardGame) => { setEditing(g); setForm({ ...g, imageUrl: g.imageUrl || '', description: g.description || '', fullDescription: g.fullDescription || '' }); setShowForm(true); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,8 +214,11 @@ export default function GamesPage() {
           <Field label="Image URL" hint="optional">
             <input className="input" value={form.imageUrl} onChange={e => setForm(f => ({ ...f, imageUrl: e.target.value }))} maxLength={255} placeholder="https://…" />
           </Field>
-          <Field label="Description" hint="optional">
+          <Field label="Short description" hint="optional, shown on the card">
             <textarea className="textarea" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} maxLength={500} />
+          </Field>
+          <Field label="Full description" hint="10–1000 characters, shown in the game details">
+            <textarea className="textarea" style={{ minHeight: 130 }} value={form.fullDescription} onChange={e => setForm(f => ({ ...f, fullDescription: e.target.value }))} required minLength={10} maxLength={1000} />
           </Field>
           <label className="check">
             <input type="checkbox" checked={form.isAvailable} onChange={e => setForm(f => ({ ...f, isAvailable: e.target.checked }))} />

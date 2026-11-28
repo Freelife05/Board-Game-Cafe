@@ -38,7 +38,8 @@ export default function GameDetail({ game, onClose }: { game: BoardGame; onClose
         <div className="gp-body">
           <div>
             <h4>About</h4>
-            <p>{game.description || 'No description yet.'}</p>
+            {game.description && <p className="gp-lead">{game.description}</p>}
+            <p>{game.fullDescription || (game.description ? '' : 'No description yet.')}</p>
             {!isAdmin && (
               <button className="btn btn--primary btn--lg" style={{ marginTop: '1.25rem' }} onClick={book} disabled={!game.isAvailable}>
                 {game.isAvailable ? 'Book a table with this game' : 'Currently unavailable'}

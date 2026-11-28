@@ -47,6 +47,11 @@ namespace BoardGameCafe.API.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("FullDescription")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("Genre")
                         .IsRequired()
                         .HasMaxLength(50)
