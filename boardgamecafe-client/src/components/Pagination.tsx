@@ -17,16 +17,14 @@ export default function Pagination({ page, totalPages, onPageChange }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginTop: '1.75rem', flexWrap: 'wrap' }}>
-      <button disabled={page === 1} onClick={() => onPageChange(page - 1)} style={{ ...btnStyle, opacity: page === 1 ? 0.4 : 1 }}>← Prev</button>
+    <nav className="pagination" aria-label="Pagination">
+      <button className="page-btn" disabled={page === 1} onClick={() => onPageChange(page - 1)} aria-label="Previous page">←</button>
       {pages.map((p, i) =>
         p === '...'
-          ? <span key={`ellipsis-${i}`} style={{ padding: '0.4rem 0.3rem', color: '#a08470', alignSelf: 'center' }}>…</span>
-          : <button key={p} onClick={() => onPageChange(p)} style={{ ...btnStyle, background: p === page ? '#b85c38' : '#fffdf8', color: p === page ? '#fff' : '#7a5c44', border: p === page ? '1.5px solid #b85c38' : '1.5px solid #e2cdb9', fontWeight: p === page ? 700 : 500 }}>{p}</button>
+          ? <span key={`gap-${i}`} className="page-gap">…</span>
+          : <button key={p} className={`page-btn${p === page ? ' is-active' : ''}`} onClick={() => onPageChange(p)} aria-current={p === page ? 'page' : undefined}>{p}</button>
       )}
-      <button disabled={page === totalPages} onClick={() => onPageChange(page + 1)} style={{ ...btnStyle, opacity: page === totalPages ? 0.4 : 1 }}>Next →</button>
-    </div>
+      <button className="page-btn" disabled={page === totalPages} onClick={() => onPageChange(page + 1)} aria-label="Next page">→</button>
+    </nav>
   );
 }
-
-const btnStyle: React.CSSProperties = { padding: '0.45rem 0.9rem', border: '1.5px solid #e2cdb9', borderRadius: '7px', cursor: 'pointer', background: '#fffdf8', color: '#7a5c44', fontWeight: 600, fontSize: '0.9rem' };

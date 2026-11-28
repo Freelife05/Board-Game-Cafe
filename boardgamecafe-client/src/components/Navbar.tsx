@@ -1,45 +1,106 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import Icon from './Icon';
+
+export function BrandMark() {
+  return <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>;
+}
+
+export function Brand() {
+  return (
+    <Link to="/" className="brand">
+      <BrandMark />
+      <span className="brand-name">BoardGame<em>Café</em></span>
+    </Link>
+  );
+}
 
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+
+  useEffect(() => { setOpen(false); }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(`/games?q=${encodeURIComponent(q.trim())}`);
+    setQ('');
+  };
+
+  const linkClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? ' active' : ''}`;
+  const bookTarget = user ? '/reservations/new' : '/login';
+
+  const links = (
+    <>
+      <NavLink to="/games" className={linkClass}>Games</NavLink>
+      <NavLink to="/tables" className={linkClass}>Tables</NavLink>
+      {user && (
+        <NavLink to="/reservations" end className={linkClass}>
+          {isAdmin ? 'All reservations' : 'My reservations'}
+        </NavLink>
+      )}
+    </>
+  );
+
   return (
-    <nav style={styles.nav}>
-      <Link to="/" style={styles.brand}>♟ Board Game Cafe</Link>
-      <div style={styles.links}>
-        <Link to="/games" style={styles.link}>Games</Link>
-        <Link to="/tables" style={styles.link}>Tables</Link>
-        {user && <Link to="/reservations" style={styles.link}>{isAdmin ? 'All Reservations' : 'My Reservations'}</Link>}
-        {user ? (
-          <span style={styles.userArea}>
-            <span style={styles.username}>{user.username}</span>
-            <button onClick={handleLogout} style={styles.outlineBtn}>Logout</button>
-          </span>
-        ) : (
-          <span style={styles.userArea}>
-            <Link to="/login" style={styles.outlineBtn}>Login</Link>
-            <Link to="/register" style={styles.solidBtn}>Register</Link>
-          </span>
-        )}
+    <header className="nav">
+      <div className="container nav-inner">
+        <Brand />
+
+        <form className="nav-search" onSubmit={handleSearch} role="search">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search games…" aria-label="Search games" maxLength={100} />
+          <button type="submit" aria-label="Search"><Icon name="search" size={15} /></button>
+        </form>
+
+        <nav className="nav-links" aria-label="Main">{links}</nav>
+
+        <div className="nav-right">
+          {user ? (
+            <>
+              <span className="nav-user">
+                <span className="avatar">{user.username.charAt(0)}</span>
+                <span>
+                  {user.username}
+                  {isAdmin && <><br /><span className="role-pill">Admin</span></>}
+                </span>
+              </span>
+              <button onClick={handleLogout} className="nav-text-btn">Log out</button>
+            </>
+          ) : (
+            <>
+              <Link to="/register" className="nav-text-btn">Sign up</Link>
+              <Link to="/login" className="nav-text-btn">Log in</Link>
+            </>
+          )}
+          {!isAdmin && <Link to={bookTarget} className="btn btn--primary btn--sm">Book a table</Link>}
+        </div>
+
+        <button className="nav-toggle" onClick={() => setOpen(o => !o)} aria-label="Toggle menu" aria-expanded={open}>
+          <Icon name={open ? 'close' : 'menu'} size={18} />
+        </button>
       </div>
-    </nav>
+
+      <div className={`nav-mobile${open ? ' open' : ''}`}>
+        {links}
+        {user ? (
+          <button onClick={handleLogout} className="nav-link">Log out ({user.username})</button>
+        ) : (
+          <>
+            <NavLink to="/login" className={linkClass}>Log in</NavLink>
+            <NavLink to="/register" className={linkClass}>Sign up</NavLink>
+          </>
+        )}
+        {!isAdmin && <Link to={bookTarget} className="btn btn--primary">Book a table</Link>}
+      </div>
+    </header>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  nav: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.9rem 2rem', background: '#2c1d12', color: '#d4b896', boxShadow: '0 2px 10px rgba(0,0,0,0.3)' },
-  brand: { fontWeight: 700, fontSize: '1.3rem', color: '#e8a87c', textDecoration: 'none', fontFamily: "'Playfair Display', serif", letterSpacing: '0.01em' },
-  links: { display: 'flex', alignItems: 'center', gap: '1.25rem' },
-  link: { color: '#d4b896', textDecoration: 'none', fontSize: '0.95rem', fontWeight: 600 },
-  userArea: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
-  username: { color: '#e8a87c', fontSize: '0.9rem', fontWeight: 700 },
-  outlineBtn: { padding: '0.35rem 0.9rem', background: 'transparent', color: '#e8a87c', border: '1.5px solid #e8a87c', borderRadius: '6px', cursor: 'pointer', textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600 },
-  solidBtn: { padding: '0.35rem 0.9rem', background: '#b85c38', color: '#fff', border: '1.5px solid #b85c38', borderRadius: '6px', cursor: 'pointer', textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600 },
-};

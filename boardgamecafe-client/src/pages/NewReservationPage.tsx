@@ -1,8 +1,9 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import type { CafeTable, BoardGame } from '../types';
+import { Field } from '../components/Modal';
 
 export default function NewReservationPage() {
   const navigate = useNavigate();
@@ -11,7 +12,7 @@ export default function NewReservationPage() {
   const [games, setGames] = useState<BoardGame[]>([]);
   const [form, setForm] = useState({
     tableId: searchParams.get('tableId') || '',
-    boardGameId: '',
+    boardGameId: searchParams.get('gameId') || '',
     reservationDate: new Date().toISOString().split('T')[0],
     startTime: '14:00',
     endTime: '16:00',
@@ -20,6 +21,7 @@ export default function NewReservationPage() {
   });
   const [loading, setLoading] = useState(false);
   const [estimatedCost, setEstimatedCost] = useState<number | null>(null);
+  const [hours, setHours] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -37,8 +39,9 @@ export default function NewReservationPage() {
       if (table) {
         const [sh, sm] = form.startTime.split(':').map(Number);
         const [eh, em] = form.endTime.split(':').map(Number);
-        const hours = (eh * 60 + em - sh * 60 - sm) / 60;
-        setEstimatedCost(hours > 0 ? hours * table.hourlyRate : null);
+        const h = (eh * 60 + em - sh * 60 - sm) / 60;
+        setHours(h > 0 ? h : null);
+        setEstimatedCost(h > 0 ? h * table.hourlyRate : null);
       }
     }
   }, [form.tableId, form.startTime, form.endTime, tables]);
@@ -66,71 +69,77 @@ export default function NewReservationPage() {
     }
   };
 
+  const selectedTable = tables.find(t => t.id === +form.tableId);
+  const overCapacity = selectedTable ? form.partySize > selectedTable.capacity : false;
+
   return (
-    <div style={styles.wrapper}>
-      <h2 style={styles.title}>New Reservation</h2>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <label style={styles.label}>Table *</label>
-        <select value={form.tableId} onChange={e => setForm(f => ({ ...f, tableId: e.target.value }))} required style={styles.input}>
-          <option value="">Select a table…</option>
-          {tables.map(t => (
-            <option key={t.id} value={t.id}>
-              Table #{t.tableNumber} — {t.locationZone} (cap {t.capacity}, €{t.hourlyRate}/hr){t.isVIP ? ' ★ VIP' : ''}
-            </option>
-          ))}
-        </select>
+    <div className="page page--form">
+      <div className="page-head">
+        <div>
+          <div className="crumbs"><Link to="/">Home</Link> › <Link to="/reservations">Reservations</Link> › New</div>
+          <h1 className="page-title">New Reservation</h1>
+          <p className="page-sub">Choose your table and time. You'll see the price before you confirm.</p>
+        </div>
+      </div>
 
-        <label style={styles.label}>Board Game (optional)</label>
-        <select value={form.boardGameId} onChange={e => setForm(f => ({ ...f, boardGameId: e.target.value }))} style={styles.input}>
-          <option value="">No game</option>
-          {games.map(g => (
-            <option key={g.id} value={g.id}>{g.title} ({g.genre}, {g.minPlayers}–{g.maxPlayers} players)</option>
-          ))}
-        </select>
+      <form onSubmit={handleSubmit} className="panel form-card">
+        <div className="form-card-body">
+          <div className="form-section-title">Table &amp; game</div>
+          <Field label="Table">
+            <select className="select" value={form.tableId} onChange={e => setForm(f => ({ ...f, tableId: e.target.value }))} required>
+              <option value="">Select a table…</option>
+              {tables.map(t => (
+                <option key={t.id} value={t.id}>
+                  Table #{t.tableNumber} · {t.locationZone} · {t.capacity} seats · €{t.hourlyRate}/hr{t.isVIP ? ' · ★ VIP' : ''}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Board game" hint="optional">
+            <select className="select" value={form.boardGameId} onChange={e => setForm(f => ({ ...f, boardGameId: e.target.value }))}>
+              <option value="">Decide when we arrive</option>
+              {games.map(g => (
+                <option key={g.id} value={g.id}>{g.title} · {g.genre} · {g.minPlayers}–{g.maxPlayers} players</option>
+              ))}
+            </select>
+          </Field>
 
-        <label style={styles.label}>Date *</label>
-        <input type="date" value={form.reservationDate} onChange={e => setForm(f => ({ ...f, reservationDate: e.target.value }))} required min={new Date().toISOString().split('T')[0]} style={styles.input} />
-
-        <div style={styles.row}>
-          <div style={{ flex: 1 }}>
-            <label style={styles.label}>Start Time *</label>
-            <input type="time" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} required style={styles.input} />
+          <div className="form-section-title" style={{ marginTop: '0.5rem' }}>When</div>
+          <Field label="Date">
+            <input className="input" type="date" value={form.reservationDate} onChange={e => setForm(f => ({ ...f, reservationDate: e.target.value }))} required min={new Date().toISOString().split('T')[0]} />
+          </Field>
+          <div className="field-row">
+            <Field label="Start time">
+              <input className="input" type="time" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} required />
+            </Field>
+            <Field label="End time">
+              <input className="input" type="time" value={form.endTime} onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} required />
+            </Field>
           </div>
-          <div style={{ flex: 1 }}>
-            <label style={styles.label}>End Time *</label>
-            <input type="time" value={form.endTime} onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} required style={styles.input} />
-          </div>
+
+          <div className="form-section-title" style={{ marginTop: '0.5rem' }}>Who</div>
+          <Field label="Party size" hint={selectedTable ? `this table seats ${selectedTable.capacity}` : undefined}>
+            <input className="input" type="number" value={form.partySize} onChange={e => setForm(f => ({ ...f, partySize: +e.target.value }))} min={1} max={20} required style={overCapacity ? { borderColor: 'var(--bad)' } : undefined} />
+          </Field>
+          <Field label="Notes" hint="optional">
+            <textarea className="textarea" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} maxLength={500} placeholder="Birthday, accessibility needs, anything we should know?" />
+          </Field>
         </div>
 
-        <label style={styles.label}>Party Size *</label>
-        <input type="number" value={form.partySize} onChange={e => setForm(f => ({ ...f, partySize: +e.target.value }))} min={1} max={20} required style={styles.input} />
-
-        <label style={styles.label}>Notes (optional)</label>
-        <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} maxLength={500} style={{ ...styles.input, height: '80px' }} placeholder="Any special requests?" />
-
-        {estimatedCost !== null && (
-          <div style={styles.costBox}>
-            Estimated cost: <strong>€{estimatedCost.toFixed(2)}</strong>
+        <div className="summary">
+          <div>
+            <div className="summary-label">Estimated total</div>
+            <div className="summary-value">
+              {estimatedCost !== null ? `€${estimatedCost.toFixed(2)}` : '—'}
+              {hours !== null && estimatedCost !== null && <small>{hours % 1 === 0 ? hours : hours.toFixed(1)} hr × €{selectedTable?.hourlyRate}</small>}
+            </div>
           </div>
-        )}
-
-        <div style={styles.row}>
-          <button type="submit" disabled={loading} style={styles.submitBtn}>{loading ? 'Booking…' : 'Confirm Reservation'}</button>
-          <button type="button" onClick={() => navigate(-1)} style={styles.cancelBtn}>Cancel</button>
+          <div className="summary-actions">
+            <button type="button" onClick={() => navigate(-1)} className="btn btn--ghost">Cancel</button>
+            <button type="submit" disabled={loading} className="btn btn--primary">{loading ? 'Booking…' : 'Confirm reservation'}</button>
+          </div>
         </div>
       </form>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: { maxWidth: '560px', margin: '2rem auto', padding: '0 1.5rem' },
-  title: { color: '#2c1d12', marginBottom: '1.5rem' },
-  form: { background: '#fffdf8', padding: '2rem', borderRadius: '14px', boxShadow: '0 4px 16px rgba(62,30,10,0.1)', display: 'flex', flexDirection: 'column', gap: '0.6rem', border: '1px solid #e2cdb9' },
-  label: { fontSize: '0.88rem', fontWeight: 700, color: '#7a5c44' },
-  input: { padding: '0.65rem 0.8rem', border: '1.5px solid #e2cdb9', borderRadius: '7px', fontSize: '0.95rem', width: '100%', boxSizing: 'border-box', background: '#fffdf8', color: '#2c1d12', resize: 'vertical' as const },
-  row: { display: 'flex', gap: '0.85rem' },
-  costBox: { background: '#f5ece0', padding: '0.85rem 1rem', borderRadius: '8px', color: '#7a5c44', fontSize: '0.95rem', border: '1px solid #e2cdb9', fontWeight: 600 },
-  submitBtn: { flex: 2, padding: '0.8rem', background: '#b85c38', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '1rem', boxShadow: '0 3px 8px rgba(184,92,56,0.25)' },
-  cancelBtn: { flex: 1, padding: '0.8rem', background: '#f5ece0', color: '#7a5c44', border: '1.5px solid #e2cdb9', borderRadius: '8px', cursor: 'pointer', fontSize: '0.95rem', fontWeight: 600 },
-};
